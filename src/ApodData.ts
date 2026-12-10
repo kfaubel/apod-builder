@@ -4,32 +4,45 @@ import { LoggerInterface } from "./Logger";
 export interface ApodJsonData {
     date?: string;
     media_type?: string;
-    explanation?: string;            // localtime station last reported
+    explanation?: string;
     hdurl?: string;
     title?: string;
-    url?: string;    
+    url?: string;
+    post_id?: number;
+    permalink?: string;
+    basic_html?: string;
+    basic_html_url?: string;
+    alt?: string;
 }
 
 export class ApodData {
     private logger: LoggerInterface;
+    private baseUrl: string;
 
     constructor(logger: LoggerInterface) {
         this.logger = logger;
+        this.baseUrl = process.env.APOD_BASE_URL || "https://science.nasa.gov/wp-json/wp/v2/apod-basic";
     }    
 
     public async getApodData(apiKey: string): Promise<ApodJsonData | null> { 
-        const url = `https://api.nasa.gov/planetary/apod?api_key=${apiKey}`;
+        const url = `${this.baseUrl}?api_key=${apiKey}`;
 
         this.logger.verbose(`ApodData: Getting APOD data from: ${url}`);
 
+        // Response structure from new WordPress backend:
+        // The API returns an array with one object containing:
         // {
         //     "date": "2021-09-08",
-        //     "explanation": "What surrounds the Andromeda galaxy?  ...",
-        //     "hdurl": "https://apod.nasa.gov/apod/image/2109/M31WideField_Ziegenbalg_1400.jpg",
-        //     "media_type": "image",
-        //     "service_version": "v1",
+        //     "post_id": 12345,
         //     "title": "The Deep Sky Toward Andromeda",
-        //     "url": "https://apod.nasa.gov/apod/image/2109/M31WideField_Ziegenbalg_960.jpg"
+        //     "permalink": "https://science.nasa.gov/image-article/...",
+        //     "media_type": "image",
+        //     "explanation": "What surrounds the Andromeda galaxy? ...",
+        //     "url": "https://science.nasa.gov/image-article/...",
+        //     "hdurl": "https://assets.science.nasa.gov/...",
+        //     "basic_html": "<!doctype html>...",
+        //     "basic_html_url": "https://science.nasa.gov/wp-content/...",
+        //     "alt": "Description for accessibility"
         // }
         
         let apodJson: ApodJsonData | null = null;
@@ -47,7 +60,13 @@ export class ApodData {
                 if (typeof process.env.TRACK_GET_TIMES !== "undefined" ) {
                     this.logger.info(`ApodData: GET TIME: ${new Date().getTime() - startTime.getTime()}ms`);
                 }
-                apodJson = response.data as ApodJsonData;
+                
+                // Handle array response - take the first element
+                if (Array.isArray(response.data) && response.data.length > 0) {
+                    apodJson = response.data[0] as ApodJsonData;
+                } else {
+                    apodJson = response.data as ApodJsonData;
+                }
             })
             .catch((error: AxiosError) => {
                 this.logger.warn(`ApodData: GET error: ${error}`);

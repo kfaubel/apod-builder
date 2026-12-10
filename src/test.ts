@@ -15,7 +15,7 @@ async function run() {
     const NASA_API_KEY: string | undefined = process.env.NASA_API_KEY;
 
     if (NASA_API_KEY === undefined) {
-        logger.error("No url specified in env NASA_API_KEY");
+        logger.error("No API key specified in env NASA_API_KEY");
         process.exit(1);
     }
    
